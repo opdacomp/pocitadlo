@@ -67,7 +67,6 @@ fun KulecnikApp() {
     var rateConfigStep by remember { mutableStateOf(RateConfigStep.NONE) }
     var passwordInput by remember { mutableStateOf(listOf<Int>()) }
 
-    // Časovač běží po 0,5 s, dokud hra neskončí
     LaunchedEffect(isGameOver) {
         while (!isGameOver) {
             delay(500L)
@@ -140,27 +139,25 @@ fun KulecnikApp() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // Horní 2 řádky zůstávají vždy viditelné
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = "Kulečník",
-                fontSize = 26.sp,
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
             Text(
                 text = "created by Dan Opat",
-                fontSize = 12.sp,
+                fontSize = 11.sp,
                 color = Color(0xFF90CAF9)
             )
         }
 
         if (isGameOver) {
-            // Obrazovka po stisku tlačítka Konec hry
             GameOverSummary(
                 score1 = score1,
                 score2 = score2,
@@ -171,7 +168,6 @@ fun KulecnikApp() {
             )
             Spacer(modifier = Modifier.height(4.dp))
         } else {
-            // Běžná herní obrazovka
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
@@ -250,7 +246,6 @@ fun KulecnikApp() {
                 }
             }
 
-            // Spodní lišta: Čas | Sazba | Konec hry | Cena
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -277,10 +272,10 @@ fun KulecnikApp() {
                         }
                     }
 
-val rateButtonText = when (rateConfigStep) {
-RateConfigStep.NONE -> "Sazba: $hourlyRate Kč/h"
-RateConfigStep.PASSWORD -> "Heslo (${passwordInput.size}/4)"
-RateConfigStep.EDIT_RATE -> "Uložit: $tempRate Kč/h"
+                    val rateButtonText = when (rateConfigStep) {
+                        RateConfigStep.NONE -> "Sazba: $hourlyRate Kč/h"
+                        RateConfigStep.PASSWORD -> "Heslo (${passwordInput.size}/4)"
+                    RateConfigStep.EDIT_RATE -> "Uložit: $tempRate Kč/h"
 }
 val rateButtonColor = when (rateConfigStep) {
 RateConfigStep.NONE -> Color(0xFF1E3A5F)
@@ -328,7 +323,7 @@ tempRate = (tempRate + 1).coerceIn(0, 9999)
 }
 }
 }
-// Tlačítko Konec hry mezi Sazbou a Cenou
+// Tlačítko Konec hry v modré barvě
 Button(
 onClick = {
 rateConfigStep = RateConfigStep.NONE
@@ -337,8 +332,8 @@ isMinusMode = false
 isGameOver = true
 },
 shape = RoundedCornerShape(10.dp),
-colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB71C1C)),
-border = BorderStroke(1.5.dp, Color(0xFFFF8A80)),
+colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0)),
+border = BorderStroke(1.5.dp, Color(0xFF90CAF9)),
 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
 ) {
 Text(
@@ -390,57 +385,58 @@ Column(
 modifier = Modifier
 .background(Color(0xFF050C17), RoundedCornerShape(14.dp))
 .border(2.dp, Color(0xFFFFD54F), RoundedCornerShape(14.dp))
-.padding(horizontal = 32.dp, vertical = 14.dp),
+.padding(horizontal = 32.dp, vertical = 10.dp),
 horizontalAlignment = Alignment.CenterHorizontally,
-verticalArrangement = Arrangement.spacedBy(8.dp)
+verticalArrangement = Arrangement.spacedBy(4.dp)
 ) {
 Text(
 text = winnerTitle,
-fontSize = 26.sp,
+fontSize = 24.sp,
 fontWeight = FontWeight.Bold,
 color = Color(0xFFFFD54F)
 )
 Text(
 text = "Skóre: $winnerScore : $loserScore",
-fontSize = 22.sp,
+fontSize = 20.sp,
 fontFamily = FontFamily.Monospace,
 fontWeight = FontWeight.Bold,
 color = Color(0xFF00E676)
 )
 Row(
 horizontalArrangement = Arrangement.spacedBy(24.dp),
-verticalAlignment = Alignment.CenterVertically,
-modifier = Modifier.padding(vertical = 2.dp)
+verticalAlignment = Alignment.CenterVertically
 ) {
 Text(
 text = "Náběhy: $innings",
-fontSize = 17.sp,
+fontSize = 16.sp,
 color = Color(0xFFFFCA28),
 fontWeight = FontWeight.SemiBold
 )
 Text(
 text = "Čas hry: $totalTime",
-fontSize = 17.sp,
+fontSize = 16.sp,
 color = Color(0xFF4FC3F7),
 fontWeight = FontWeight.SemiBold
 )
+}
+// Zvětšený font pro konečnou cenu
 Text(
 text = "Cena: $finalPrice Kč",
-fontSize = 17.sp,
+fontSize = 28.sp,
+fontWeight = FontWeight.Bold,
 color = Color(0xFF81C784),
-fontWeight = FontWeight.SemiBold
+modifier = Modifier.padding(vertical = 2.dp)
 )
-}
 Button(
 onClick = onNewGame,
 shape = RoundedCornerShape(10.dp),
 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
 border = BorderStroke(2.dp, Color.White.copy(alpha = 0.8f)),
-contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp)
+contentPadding = PaddingValues(horizontal = 24.dp, vertical = 6.dp)
 ) {
 Text(
 text = "Nová hra",
-fontSize = 18.sp,
+fontSize = 17.sp,
 fontWeight = FontWeight.Bold,
 color = Color.White
 )
@@ -483,17 +479,17 @@ modifier = Modifier.padding(bottom = 4.dp)
 )
 Box(
 modifier = Modifier
-.background(Color(0xFF050C17), RoundedCornerShape(10.dp))
-.border(borderWidth, borderColor, RoundedCornerShape(10.dp))
-.padding(horizontal = 20.dp, vertical = 6.dp),
+.background(Color(0xFF050C17), RoundedCornerShape(12.dp))
+.border(borderWidth, borderColor, RoundedCornerShape(12.dp))
+.padding(horizontal = 26.dp, vertical = 8.dp),
 contentAlignment = Alignment.Center
 ) {
 Text(
 text = score.toString().padStart(3, '0'),
-fontSize = 54.sp,
+fontSize = 72.sp, // Zvětšeno o 1/3 (z 54.sp na 72.sp)
 fontFamily = FontFamily.Monospace,
 fontWeight = FontWeight.Bold,
-color = if (isActive) Color(0xFF00E676) else Color(0xFF4CAF50)
+color = Color.White // Bílá barva čísel
 )
 }
 }
@@ -560,7 +556,7 @@ shape = CircleShape,
 colors = ButtonDefaults.buttonColors(containerColor = containerColor),
 border = BorderStroke(2.dp, Color.White.copy(alpha = 0.6f)),
 contentPadding = PaddingValues(0.dp),
-modifier = Modifier.size(64.dp)
+modifier = Modifier.size(60.dp)
 ) {
 Text(
 text = text,
@@ -571,3 +567,4 @@ maxLines = 1
 )
 }
 }
+
