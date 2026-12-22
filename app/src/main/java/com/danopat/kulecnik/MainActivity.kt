@@ -276,3 +276,123 @@ fun KulecnikApp() {
                     text = rateButtonText,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                )
+            }
+
+            SmallBottomDisplay(
+                label = "Cena",
+                value = "$currentPrice Kč",
+                valueColor = Color(0xFF81C784)
+            )
+        }
+    }
+}
+
+@Composable
+fun PlayerDisplay(label: String, score: Int, isActive: Boolean) {
+    val borderColor = if (isActive) Color(0xFFFFD54F) else Color(0xFF1E4976)
+    val borderWidth = if (isActive) 3.dp else 2.dp
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = label,
+            fontSize = 18.sp,
+            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+            color = if (isActive) Color(0xFFFFD54F) else Color.White,
+            modifier = Modifier.padding(bottom = 4.dp)
+        )
+        Box(
+            modifier = Modifier
+                .background(Color(0xFF050C17), RoundedCornerShape(10.dp))
+                .border(borderWidth, borderColor, RoundedCornerShape(10.dp))
+                .padding(horizontal = 20.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = score.toString().padStart(3, '0'),
+                fontSize = 54.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                color = if (isActive) Color(0xFF00E676) else Color(0xFF4CAF50)
+            )
+        }
+    }
+}
+
+@Composable
+fun InningsDisplay(innings: Int) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = "Náběhy",
+            fontSize = 16.sp,
+            color = Color(0xFFB0BEC5),
+            modifier = Modifier.padding(bottom = 4.dp)
+        )
+        Box(
+            modifier = Modifier
+                .background(Color(0xFF050C17), RoundedCornerShape(8.dp))
+                .border(2.dp, Color(0xFF375A7F), RoundedCornerShape(8.dp))
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = innings.toString().padStart(2, '0'),
+                fontSize = 34.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFFFFCA28)
+            )
+        }
+    }
+}
+
+@Composable
+fun SmallBottomDisplay(label: String, value: String, valueColor: Color) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .background(Color(0xFF050C17), RoundedCornerShape(8.dp))
+            .border(1.5.dp, Color(0xFF284B70), RoundedCornerShape(8.dp))
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+    ) {
+        Text(
+            text = "$label: ",
+            fontSize = 14.sp,
+            color = Color(0xFF90CAF9)
+        )
+        Text(
+            text = value,
+            fontSize = 18.sp,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            color = valueColor
+        )
+    }
+}
+
+@Composable
+fun RoundControlButton(
+    text: String,
+    containerColor: Color,
+    fontSize: Int,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        shape = CircleShape,
+        colors = ButtonDefaults.buttonColors(containerColor = containerColor),
+        border = BorderStroke(2.dp, Color.White.copy(alpha = 0.6f)),
+        contentPadding = PaddingValues(0.dp),
+        modifier = Modifier.size(64.dp)
+    ) {
+        Text(
+            text = text,
+            fontSize = fontSize.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+            maxLines = 1
+        )
+    }
+}
+
