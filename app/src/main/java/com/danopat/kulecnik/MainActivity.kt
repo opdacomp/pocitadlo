@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = Color(0xFF0A192F) // Tmavě modré pozadí
+                    color = Color(0xFF0A192F)
                 ) {
                     KulecnikApp()
                 }
@@ -53,21 +53,18 @@ fun KulecnikApp() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("kulecnik_prefs", Context.MODE_PRIVATE) }
 
-    // Hlavní stavy hry
     var score1 by remember { mutableIntStateOf(0) }
     var score2 by remember { mutableIntStateOf(0) }
     var innings by remember { mutableIntStateOf(1) }
     var activePlayer by remember { mutableIntStateOf(1) }
     var isMinusMode by remember { mutableStateOf(false) }
 
-    // Čas a sazba
     var elapsedSeconds by remember { mutableLongStateOf(0L) }
     var hourlyRate by remember { mutableIntStateOf(prefs.getInt("hourly_rate", 100)) }
     var tempRate by remember { mutableIntStateOf(hourlyRate) }
     var rateConfigStep by remember { mutableStateOf(RateConfigStep.NONE) }
     var passwordInput by remember { mutableStateOf(listOf<Int>()) }
 
-    // Průběžný časovač (běží každou sekundu od startu / vynulování)
     LaunchedEffect(Unit) {
         while (true) {
             delay(1000L)
@@ -75,13 +72,11 @@ fun KulecnikApp() {
         }
     }
 
-    // Výpočet času (hh:mm) a ceny v Kč
     val hours = elapsedSeconds / 3600
     val minutes = (elapsedSeconds % 3600) / 60
     val formattedTime = "${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}"
     val currentPrice = ((elapsedSeconds / 3600.0) * hourlyRate).roundToInt()
 
-    // Funkce pro stisk bodových tlačítek (1, 2, 10, 20)
     fun handleNumberButtonClick(value: Int) {
         when (rateConfigStep) {
             RateConfigStep.PASSWORD -> {
@@ -90,13 +85,11 @@ fun KulecnikApp() {
                 if (expected.take(nextInput.size) == nextInput) {
                     passwordInput = nextInput
                     if (passwordInput.size == expected.size) {
-                        // Heslo zadáno správně -> přechod na úpravu sazby
                         tempRate = hourlyRate
                         rateConfigStep = RateConfigStep.EDIT_RATE
                         passwordInput = emptyList()
                     }
                 } else {
-                    // Špatné pořadí -> reset hesla a návrat do normálního režimu
                     passwordInput = emptyList()
                     rateConfigStep = RateConfigStep.NONE
                 }
@@ -131,7 +124,6 @@ fun KulecnikApp() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // 1. Horní hlavička
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = "Kulečník",
@@ -146,7 +138,6 @@ fun KulecnikApp() {
             )
         }
 
-        // 2. Střední část: Displeje (Hráč 1, Náběhy, Hráč 2)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -167,13 +158,11 @@ fun KulecnikApp() {
             )
         }
 
-        // 3. Ovládací lišta: Kulatá tlačítka
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Tlačítko Hráč
             RoundControlButton(
                 text = "Hráč",
                 containerColor = Color(0xFF1565C0),
@@ -191,7 +180,6 @@ fun KulecnikApp() {
                 }
             }
 
-            // Bodová tlačítka 1, 2, 10, 20
             val values = listOf(1, 2, 10, 20)
             values.forEach { value ->
                 val showMinus = isMinusMode && rateConfigStep != RateConfigStep.PASSWORD
@@ -209,7 +197,6 @@ fun KulecnikApp() {
                 }
             }
 
-            // Tlačítko mínus (mžikový přepínač)
             RoundControlButton(
                 text = "−",
                 containerColor = if (isMinusMode) Color(0xFFFFA000) else Color(0xFF37474F),
@@ -220,7 +207,6 @@ fun KulecnikApp() {
                 }
             }
 
-            // Tlačítko 000 (Reset skóre, náběhů i času)
             RoundControlButton(
                 text = "000",
                 containerColor = Color(0xFF1C1C1C),
@@ -237,7 +223,6 @@ fun KulecnikApp() {
             }
         }
 
-        // 4. Spodní lišta: Čas, Nastavení sazby a Cena v Kč
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -245,14 +230,12 @@ fun KulecnikApp() {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Levé menší počítadlo: Průběžný čas (hh:mm)
             SmallBottomDisplay(
                 label = "Čas",
                 value = formattedTime,
                 valueColor = Color(0xFF4FC3F7)
             )
 
-            // Středové tlačítko pro nastavení sazby
             val rateButtonText = when (rateConfigStep) {
                 RateConfigStep.NONE -> "Sazba: $hourlyRate Kč/h"
                 RateConfigStep.PASSWORD -> "Heslo (${passwordInput.size}/4)"
@@ -273,4 +256,23 @@ fun KulecnikApp() {
                             rateConfigStep = RateConfigStep.PASSWORD
                         }
                         RateConfigStep.PASSWORD -> {
-                            // Zrušení zadávání hesla při opětovném kliknutí
+                            passwordInput = emptyList()
+                            rateConfigStep = RateConfigStep.NONE
+                        }
+                        RateConfigStep.EDIT_RATE -> {
+                            hourlyRate = tempRate
+                            prefs.edit().putInt("hourly_rate", hourlyRate).apply()
+                            isMinusMode = false
+                            rateConfigStep = RateConfigStep.NONE
+                        }
+                    }
+                },
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = rateButtonColor),
+                border = BorderStroke(1.5.dp, Color(0xFF64B5F6)),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = rateButtonText,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
