@@ -1,5 +1,6 @@
 package com.danopat.kulecnik
 
+import android.content.Context
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -15,10 +16,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
+
+enum class RateConfigStep {
+    NONE,
+    PASSWORD,
+    EDIT_RATE
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,7 +39,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = Color(0xFF0F2E1C) // Tmavě zelené sukno
+                    color = Color(0xFF0A192F) // Tmavě modré pozadí
                 ) {
                     KulecnikApp()
                 }
@@ -40,48 +50,103 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun KulecnikApp() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("kulecnik_prefs", Context.MODE_PRIVATE) }
+
+    // Hlavní stavy hry
     var score1 by remember { mutableIntStateOf(0) }
     var score2 by remember { mutableIntStateOf(0) }
     var innings by remember { mutableIntStateOf(1) }
-    var activePlayer by remember { mutableIntStateOf(1) } // 1 nebo 2
+    var activePlayer by remember { mutableIntStateOf(1) }
     var isMinusMode by remember { mutableStateOf(false) }
 
-    fun addPoints(amount: Int) {
-        val delta = if (isMinusMode) -amount else amount
-        if (activePlayer == 1) {
-            score1 = (score1 + delta).coerceIn(0, 999)
-        } else {
-            score2 = (score2 + delta).coerceIn(0, 999)
+    // Čas a sazba
+    var elapsedSeconds by remember { mutableLongStateOf(0L) }
+    var hourlyRate by remember { mutableIntStateOf(prefs.getInt("hourly_rate", 100)) }
+    var tempRate by remember { mutableIntStateOf(hourlyRate) }
+    var rateConfigStep by remember { mutableStateOf(RateConfigStep.NONE) }
+    var passwordInput by remember { mutableStateOf(listOf<Int>()) }
+
+    // Průběžný časovač (běží každou sekundu od startu / vynulování)
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1000L)
+            elapsedSeconds += 1L
         }
-        // Mžikový přepínač: po stisku bodového tlačítka se vrátí zpět na kladné hodnoty
-        if (isMinusMode) {
-            isMinusMode = false
+    }
+
+    // Výpočet času (hh:mm) a ceny v Kč
+    val hours = elapsedSeconds / 3600
+    val minutes = (elapsedSeconds % 3600) / 60
+    val formattedTime = "${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}"
+    val currentPrice = ((elapsedSeconds / 3600.0) * hourlyRate).roundToInt()
+
+    // Funkce pro stisk bodových tlačítek (1, 2, 10, 20)
+    fun handleNumberButtonClick(value: Int) {
+        when (rateConfigStep) {
+            RateConfigStep.PASSWORD -> {
+                val expected = listOf(20, 10, 2, 1)
+                val nextInput = passwordInput + value
+                if (expected.take(nextInput.size) == nextInput) {
+                    passwordInput = nextInput
+                    if (passwordInput.size == expected.size) {
+                        // Heslo zadáno správně -> přechod na úpravu sazby
+                        tempRate = hourlyRate
+                        rateConfigStep = RateConfigStep.EDIT_RATE
+                        passwordInput = emptyList()
+                    }
+                } else {
+                    // Špatné pořadí -> reset hesla a návrat do normálního režimu
+                    passwordInput = emptyList()
+                    rateConfigStep = RateConfigStep.NONE
+                }
+            }
+
+            RateConfigStep.EDIT_RATE -> {
+                val delta = if (isMinusMode) -value else value
+                tempRate = (tempRate + delta).coerceIn(0, 9999)
+                if (isMinusMode) {
+                    isMinusMode = false
+                }
+            }
+
+            RateConfigStep.NONE -> {
+                val delta = if (isMinusMode) -value else value
+                if (activePlayer == 1) {
+                    score1 = (score1 + delta).coerceIn(0, 999)
+                } else {
+                    score2 = (score2 + delta).coerceIn(0, 999)
+                }
+                if (isMinusMode) {
+                    isMinusMode = false
+                }
+            }
         }
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 12.dp),
+            .padding(horizontal = 20.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // Horní hlavička
+        // 1. Horní hlavička
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = "Kulečník",
-                fontSize = 32.sp,
+                fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
             Text(
                 text = "created by Dan Opat",
-                fontSize = 14.sp,
-                color = Color(0xFFA5D6A7)
+                fontSize = 12.sp,
+                color = Color(0xFF90CAF9)
             )
         }
 
-        // Střední část: Displeje (Hráč 1, Náběhy, Hráč 2)
+        // 2. Střední část: Displeje (Hráč 1, Náběhy, Hráč 2)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -102,26 +167,26 @@ fun KulecnikApp() {
             )
         }
 
-        // Spodní lišta: Kulatá ovládací tlačítka
+        // 3. Ovládací lišta: Kulatá tlačítka
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 8.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Tlačítko Hráč
             RoundControlButton(
                 text = "Hráč",
-                containerColor = Color(0xFF1976D2),
-                fontSize = 18
+                containerColor = Color(0xFF1565C0),
+                fontSize = 16
             ) {
-                if (activePlayer == 1) {
-                    activePlayer = 2
-                } else {
-                    activePlayer = 1
-                    if (innings < 99) {
-                        innings += 1
+                if (rateConfigStep == RateConfigStep.NONE) {
+                    if (activePlayer == 1) {
+                        activePlayer = 2
+                    } else {
+                        activePlayer = 1
+                        if (innings < 99) {
+                            innings += 1
+                        }
                     }
                 }
             }
@@ -129,120 +194,83 @@ fun KulecnikApp() {
             // Bodová tlačítka 1, 2, 10, 20
             val values = listOf(1, 2, 10, 20)
             values.forEach { value ->
-                val label = if (isMinusMode) "-$value" else "$value"
+                val showMinus = isMinusMode && rateConfigStep != RateConfigStep.PASSWORD
+                val label = if (showMinus) "-$value" else "$value"
                 RoundControlButton(
                     text = label,
-                    containerColor = if (isMinusMode) Color(0xFFD32F2F) else Color(0xFF388E3C),
-                    fontSize = 22
+                    containerColor = when {
+                        rateConfigStep == RateConfigStep.PASSWORD -> Color(0xFF6A1B9A)
+                        showMinus -> Color(0xFFD32F2F)
+                        else -> Color(0xFF2E7D32)
+                    },
+                    fontSize = 20
                 ) {
-                    addPoints(value)
+                    handleNumberButtonClick(value)
                 }
             }
 
             // Tlačítko mínus (mžikový přepínač)
             RoundControlButton(
                 text = "−",
-                containerColor = if (isMinusMode) Color(0xFFFFA000) else Color(0xFF455A64),
-                fontSize = 28
+                containerColor = if (isMinusMode) Color(0xFFFFA000) else Color(0xFF37474F),
+                fontSize = 26
             ) {
-                isMinusMode = !isMinusMode
+                if (rateConfigStep != RateConfigStep.PASSWORD) {
+                    isMinusMode = !isMinusMode
+                }
             }
 
-            // Tlačítko 000 (Reset)
+            // Tlačítko 000 (Reset skóre, náběhů i času)
             RoundControlButton(
                 text = "000",
-                containerColor = Color(0xFF212121),
-                fontSize = 20
+                containerColor = Color(0xFF1C1C1C),
+                fontSize = 18
             ) {
                 score1 = 0
                 score2 = 0
                 innings = 1
                 activePlayer = 1
+                elapsedSeconds = 0L
                 isMinusMode = false
+                rateConfigStep = RateConfigStep.NONE
+                passwordInput = emptyList()
             }
         }
-    }
-}
 
-@Composable
-fun PlayerDisplay(label: String, score: Int, isActive: Boolean) {
-    val borderColor = if (isActive) Color(0xFFFFD54F) else Color(0xFF2E7D32)
-    val borderWidth = if (isActive) 4.dp else 2.dp
-
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = label,
-            fontSize = 22.sp,
-            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
-            color = if (isActive) Color(0xFFFFD54F) else Color.White,
-            modifier = Modifier.padding(bottom = 6.dp)
-        )
-        Box(
+        // 4. Spodní lišta: Čas, Nastavení sazby a Cena v Kč
+        Row(
             modifier = Modifier
-                .background(Color(0xFF0A0A0A), RoundedCornerShape(12.dp))
-                .border(borderWidth, borderColor, RoundedCornerShape(12.dp))
-                .padding(horizontal = 24.dp, vertical = 10.dp),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = score.toString().padStart(3, '0'),
-                fontSize = 68.sp,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                color = if (isActive) Color(0xFF00E676) else Color(0xFF4CAF50)
+            // Levé menší počítadlo: Průběžný čas (hh:mm)
+            SmallBottomDisplay(
+                label = "Čas",
+                value = formattedTime,
+                valueColor = Color(0xFF4FC3F7)
             )
-        }
-    }
-}
 
-@Composable
-fun InningsDisplay(innings: Int) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = "Náběhy",
-            fontSize = 18.sp,
-            color = Color(0xFFB0BEC5),
-            modifier = Modifier.padding(bottom = 6.dp)
-        )
-        Box(
-            modifier = Modifier
-                .background(Color(0xFF0A0A0A), RoundedCornerShape(10.dp))
-                .border(2.dp, Color(0xFF546E7A), RoundedCornerShape(10.dp))
-                .padding(horizontal = 18.dp, vertical = 8.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = innings.toString().padStart(2, '0'),
-                fontSize = 42.sp,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFFFFCA28)
-            )
-        }
-    }
-}
+            // Středové tlačítko pro nastavení sazby
+            val rateButtonText = when (rateConfigStep) {
+                RateConfigStep.NONE -> "Sazba: $hourlyRate Kč/h"
+                RateConfigStep.PASSWORD -> "Heslo (${passwordInput.size}/4)"
+                RateConfigStep.EDIT_RATE -> "Uložit: $tempRate Kč/h"
+            }
+            val rateButtonColor = when (rateConfigStep) {
+                RateConfigStep.NONE -> Color(0xFF1E3A5F)
+                RateConfigStep.PASSWORD -> Color(0xFF6A1B9A)
+                RateConfigStep.EDIT_RATE -> Color(0xFFE65100)
+            }
 
-@Composable
-fun RoundControlButton(
-    text: String,
-    containerColor: Color,
-    fontSize: Int,
-    onClick: () -> Unit
-) {
-    Button(
-        onClick = onClick,
-        shape = CircleShape,
-        colors = ButtonDefaults.buttonColors(containerColor = containerColor),
-        border = BorderStroke(2.dp, Color.White.copy(alpha = 0.6f)),
-        contentPadding = PaddingValues(0.dp),
-        modifier = Modifier.size(74.dp)
-    ) {
-        Text(
-            text = text,
-            fontSize = fontSize.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
-            maxLines = 1
-        )
-    }
-}
+            Button(
+                onClick = {
+                    when (rateConfigStep) {
+                        RateConfigStep.NONE -> {
+                            passwordInput = emptyList()
+                            isMinusMode = false
+                            rateConfigStep = RateConfigStep.PASSWORD
+                        }
+                        RateConfigStep.PASSWORD -> {
+                            // Zrušení zadávání hesla při opětovném kliknutí
