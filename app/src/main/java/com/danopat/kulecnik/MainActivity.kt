@@ -30,6 +30,7 @@ import kotlin.math.roundToInt
 enum class SettingsScreen {
     NONE,
     RATE_SETTINGS,
+    MAX_INNINGS_SETTINGS,
     CHANGE_PASSWORD
 }
 
@@ -67,8 +68,9 @@ fun KulecnikApp() {
     var elapsedHalfSeconds by remember { mutableLongStateOf(0L) }
     var isGameOver by remember { mutableStateOf(false) }
 
-    // Nastavení, sazba a heslo (výchozí heslo: 1234)
+    // Nastavení, sazba, maximum náběhů a heslo (výchozí heslo: 1234)
     var hourlyRate by remember { mutableIntStateOf(prefs.getInt("hourly_rate", 100)) }
+    var maxInnings by remember { mutableIntStateOf(prefs.getInt("max_innings", 99)) }
     var savedPassword by remember { mutableStateOf(prefs.getString("app_password", "1234") ?: "1234") }
     var showSettingsMenu by remember { mutableStateOf(false) }
     var currentSettingsScreen by remember { mutableStateOf(SettingsScreen.NONE) }
@@ -89,6 +91,7 @@ fun KulecnikApp() {
     val formattedTime = "${hours.toString().padStart(2, '0')}$separator${minutes.toString().padStart(2, '0')}"
     val finalFormattedTime = "${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}"
     val currentPrice = ((elapsedSeconds / 3600.0) * hourlyRate).roundToInt()
+    val isMaxInningsReached = innings >= maxInnings
 
     fun resetGame() {
         score1 = 0
@@ -170,6 +173,19 @@ fun KulecnikApp() {
                         DropdownMenuItem(
                             text = {
                                 Text(
+                                    text = "Maximum náběhů",
+                                    color = Color.White,
+                                    fontSize = 16.sp
+                                )
+                            },
+                            onClick = {
+                                showSettingsMenu = false
+                                currentSettingsScreen = SettingsScreen.MAX_INNINGS_SETTINGS
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
                                     text = "Změna hesla",
                                     color = Color.White,
                                     fontSize = 16.sp
@@ -201,6 +217,21 @@ fun KulecnikApp() {
                     Spacer(modifier = Modifier.height(2.dp))
                 }
 
+                currentSettingsScreen == SettingsScreen.MAX_INNINGS_SETTINGS -> {
+                    MaxInningsSettingsScreen(
+                        initialMaxInnings = maxInnings,
+                        onSave = { newMax ->
+                            maxInnings = newMax
+                            prefs.edit().putInt("max_innings", newMax).apply()
+                            currentSettingsScreen = SettingsScreen.NONE
+                        },
+                        onCancel = {
+                            currentSettingsScreen = SettingsScreen.NONE
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                }
+
                 currentSettingsScreen == SettingsScreen.CHANGE_PASSWORD -> {
                     ChangePasswordScreen(
                         savedPassword = savedPassword,
@@ -220,43 +251,41 @@ fun KulecnikApp() {
                     GameOverSummary(
                         score1 = score1,
                         score2 = score2,
-                        innings = innings,
-                        totalTime = finalFormattedTime,
-                        finalPrice = currentPrice,
-                        onNewGame = { resetGame() }
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                }
-
-                else -> {
-                    // Hlavní herní displeje
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        PlayerDisplay(
-                            label = "Hráč 1",
-                            score = score1,
-                            isActive = activePlayer == 1
-                        )
-
-                        InningsDisplay(innings = innings)
-
-                        PlayerDisplay(
-                            label = "Hráč 2",
-                            score = score2,
-                            isActive = activePlayer == 2
-                        )
-                    }
-
-                    // Ovládací kulatá tlačítka
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                    RoundControlButton(
+                    innings = innings,
+totalTime = finalFormattedTime,
+finalPrice = currentPrice,
+onNewGame = { resetGame() }
+)
+Spacer(modifier = Modifier.height(4.dp))
+}
+else -> {
+// Hlavní herní displeje
+Row(
+modifier = Modifier.fillMaxWidth(),
+horizontalArrangement = Arrangement.SpaceEvenly,
+verticalAlignment = Alignment.CenterVertically
+) {
+PlayerDisplay(
+label = "Hráč 1",
+score = score1,
+isActive = activePlayer == 1,
+isMaxInningsReached = isMaxInningsReached
+)
+InningsDisplay(innings = innings, maxInnings = maxInnings)
+PlayerDisplay(
+label = "Hráč 2",
+score = score2,
+isActive = activePlayer == 2,
+isMaxInningsReached = isMaxInningsReached
+)
+}
+// Ovládací kulatá tlačítka
+Row(
+modifier = Modifier.fillMaxWidth(),
+horizontalArrangement = Arrangement.SpaceEvenly,
+verticalAlignment = Alignment.CenterVertically
+) {
+RoundControlButton(
 text = "Hráč",
 containerColor = Color(0xFF1565C0),
 fontSize = 16
@@ -265,7 +294,7 @@ if (activePlayer == 1) {
 activePlayer = 2
 } else {
 activePlayer = 1
-if (innings < 99) {
+if (innings < maxInnings) {
 innings += 1
 }
 }
@@ -309,7 +338,6 @@ label = "Čas",
 value = formattedTime,
 valueColor = Color(0xFF4FC3F7)
 )
-// Původní tlačítko sazby změněno jen na pasivní zobrazení
 SmallBottomDisplay(
 label = "Sazba",
 value = "$hourlyRate Kč/h",
@@ -353,7 +381,15 @@ onCancel: () -> Unit
 var passwordInput by remember { mutableStateOf("") }
 var isAuthorized by remember { mutableStateOf(false) }
 var errorMessage by remember { mutableStateOf<String?>(null) }
-var tempRate by remember { mutableIntStateOf(initialRate) }
+var rateInput by remember { mutableStateOf(initialRate.toString()) }
+fun saveRate() {
+val parsed = rateInput.toIntOrNull()
+if (parsed != null && parsed >= 0) {
+onSave(parsed)
+} else {
+errorMessage = "Zadejte platnou sazbu!"
+}
+}
 Row(
 modifier = Modifier
 .fillMaxWidth()
@@ -363,7 +399,6 @@ modifier = Modifier
 horizontalArrangement = Arrangement.SpaceEvenly,
 verticalAlignment = Alignment.CenterVertically
 ) {
-// Levá část: Zadání hesla nebo nastavení sazby + a -
 Column(
 horizontalAlignment = Alignment.CenterHorizontally,
 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -397,6 +432,29 @@ fontWeight = FontWeight.Bold,
 color = Color.White
 )
 }
+} else {
+Text(
+text = "Zadejte novou sazbu:",
+fontSize = 14.sp,
+color = Color(0xFF90CAF9)
+)
+Box(
+modifier = Modifier
+.width(210.dp)
+.background(Color(0xFF0F253E), RoundedCornerShape(8.dp))
+.border(2.dp, Color(0xFFFFD54F), RoundedCornerShape(8.dp))
+.padding(vertical = 8.dp, horizontal = 12.dp),
+contentAlignment = Alignment.Center
+) {
+Text(
+text = "${if (rateInput.isEmpty()) "0" else rateInput} Kč/hod",
+fontSize = 24.sp,
+fontFamily = FontFamily.Monospace,
+fontWeight = FontWeight.Bold,
+color = Color(0xFFFFD54F)
+)
+}
+}
 if (errorMessage != null) {
 Text(
 text = errorMessage!!,
@@ -404,42 +462,10 @@ fontSize = 13.sp,
 color = Color(0xFFFF8A80)
 )
 }
-} else {
-Row(
-verticalAlignment = Alignment.CenterVertically,
-horizontalArrangement = Arrangement.spacedBy(12.dp)
-) {
-Button(
-onClick = { tempRate = (tempRate - 5).coerceAtLeast(0) },
-shape = CircleShape,
-colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
-contentPadding = PaddingValues(0.dp),
-modifier = Modifier.size(46.dp)
-) {
-Text("−", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
-}
-Text(
-text = "$tempRate Kč/hod",
-fontSize = 24.sp,
-fontFamily = FontFamily.Monospace,
-fontWeight = FontWeight.Bold,
-color = Color(0xFFFFD54F)
-)
-Button(
-onClick = { tempRate = (tempRate + 5).coerceAtMost(9999) },
-shape = CircleShape,
-colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
-contentPadding = PaddingValues(0.dp),
-modifier = Modifier.size(46.dp)
-) {
-Text("+", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
-}
-}
-}
 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 if (isAuthorized) {
 Button(
-onClick = { onSave(tempRate) },
+onClick = { saveRate() },
 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
 shape = RoundedCornerShape(8.dp)
 ) {
@@ -455,22 +481,34 @@ Text("Zpět", fontSize = 15.sp, color = Color(0xFF90CAF9))
 }
 }
 }
-// Pravá část: Numerická klávesnice 0-9 a Enter
 NumericKeypad(
-enabled = !isAuthorized,
+enabled = true,
 onDigit = { digit ->
+errorMessage = null
+if (!isAuthorized) {
 if (passwordInput.length < 8) {
 passwordInput += digit
-errorMessage = null
+}
+} else {
+if (rateInput.length < 4) {
+rateInput = if (rateInput == "0") digit else rateInput + digit
+}
 }
 },
 onBackspace = {
+errorMessage = null
+if (!isAuthorized) {
 if (passwordInput.isNotEmpty()) {
 passwordInput = passwordInput.dropLast(1)
-errorMessage = null
+}
+} else {
+if (rateInput.isNotEmpty()) {
+rateInput = rateInput.dropLast(1)
+}
 }
 },
 onEnter = {
+if (!isAuthorized) {
 if (passwordInput == savedPassword) {
 isAuthorized = true
 errorMessage = null
@@ -478,6 +516,112 @@ errorMessage = null
 errorMessage = "Nesprávné heslo!"
 passwordInput = ""
 }
+} else {
+saveRate()
+}
+}
+)
+}
+}
+@Composable
+fun MaxInningsSettingsScreen(
+initialMaxInnings: Int,
+onSave: (Int) -> Unit,
+onCancel: () -> Unit
+) {
+var maxInput by remember { mutableStateOf(initialMaxInnings.toString()) }
+var errorMessage by remember { mutableStateOf<String?>(null) }
+fun saveMax() {
+val parsed = maxInput.toIntOrNull()
+if (parsed != null && parsed in 1..99) {
+onSave(parsed)
+} else {
+errorMessage = "Zadejte hodnotu 1 až 99!"
+}
+}
+Row(
+modifier = Modifier
+.fillMaxWidth()
+.background(Color(0xFF050C17), RoundedCornerShape(14.dp))
+.border(2.dp, Color(0xFF64B5F6), RoundedCornerShape(14.dp))
+.padding(horizontal = 20.dp, vertical = 10.dp),
+horizontalArrangement = Arrangement.SpaceEvenly,
+verticalAlignment = Alignment.CenterVertically
+) {
+Column(
+horizontalAlignment = Alignment.CenterHorizontally,
+verticalArrangement = Arrangement.spacedBy(8.dp),
+modifier = Modifier.weight(1f)
+) {
+Text(
+text = "Maximum náběhů",
+fontSize = 20.sp,
+fontWeight = FontWeight.Bold,
+color = Color.White
+)
+Text(
+text = "Rozsah 1 – 99:",
+fontSize = 14.sp,
+color = Color(0xFF90CAF9)
+)
+Box(
+modifier = Modifier
+.width(180.dp)
+.background(Color(0xFF0F253E), RoundedCornerShape(8.dp))
+.border(2.dp, Color(0xFFFFCA28), RoundedCornerShape(8.dp))
+.padding(vertical = 8.dp),
+contentAlignment = Alignment.Center
+) {
+Text(
+text = if (maxInput.isEmpty()) "--" else maxInput.padStart(2, '0'),
+fontSize = 26.sp,
+fontFamily = FontFamily.Monospace,
+fontWeight = FontWeight.Bold,
+color = Color(0xFFFFCA28)
+)
+}
+if (errorMessage != null) {
+Text(
+text = errorMessage!!,
+fontSize = 13.sp,
+color = Color(0xFFFF8A80)
+)
+}
+Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+Button(
+onClick = { saveMax() },
+colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+shape = RoundedCornerShape(8.dp)
+) {
+Text("Uložit", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+}
+OutlinedButton(
+onClick = onCancel,
+border = BorderStroke(1.dp, Color(0xFF90CAF9)),
+shape = RoundedCornerShape(8.dp)
+) {
+Text("Zpět", fontSize = 15.sp, color = Color(0xFF90CAF9))
+}
+}
+}
+NumericKeypad(
+enabled = true,
+onDigit = { digit ->
+errorMessage = null
+if (maxInput.length < 2) {
+maxInput = if (maxInput == "0") digit else maxInput + digit
+} else {
+maxInput = digit
+}
+},
+onBackspace = {
+errorMessage = null
+if (maxInput.isNotEmpty()) {
+maxInput = maxInput.dropLast(1)
+}
+},
+onEnter = {
+saveMax()
 }
 )
 }
@@ -491,7 +635,7 @@ onCancel: () -> Unit
 var oldPass by remember { mutableStateOf("") }
 var newPass by remember { mutableStateOf("") }
 var confirmPass by remember { mutableStateOf("") }
-var activeField by remember { mutableIntStateOf(0) } // 0 = původní, 1 = nové, 2 = znovu nové
+var activeField by remember { mutableIntStateOf(0) }
 var errorMessage by remember { mutableStateOf<String?>(null) }
 fun validateAndSave() {
 when {
@@ -523,7 +667,6 @@ modifier = Modifier
 horizontalArrangement = Arrangement.SpaceEvenly,
 verticalAlignment = Alignment.CenterVertically
 ) {
-// Levá část: 3 pole pro hesla
 Column(
 verticalArrangement = Arrangement.spacedBy(5.dp),
 modifier = Modifier.weight(1f)
@@ -579,7 +722,6 @@ Text("Zpět", fontSize = 14.sp, color = Color(0xFF90CAF9))
 }
 }
 Spacer(modifier = Modifier.width(12.dp))
-// Pravá část: Numerická klávesnice 0-9 a Enter
 NumericKeypad(
 enabled = true,
 onDigit = { digit ->
@@ -790,9 +932,15 @@ color = Color.White
 }
 }
 @Composable
-fun PlayerDisplay(label: String, score: Int, isActive: Boolean) {
+fun PlayerDisplay(
+label: String,
+score: Int,
+isActive: Boolean,
+isMaxInningsReached: Boolean
+) {
 val borderColor = if (isActive) Color(0xFFFFD54F) else Color(0xFF1E4976)
 val borderWidth = if (isActive) 3.dp else 2.dp
+val displayBackgroundColor = if (isMaxInningsReached) Color(0xFFB71C1C) else Color(0xFF050C17)
 Column(horizontalAlignment = Alignment.CenterHorizontally) {
 Text(
 text = label,
@@ -803,7 +951,7 @@ modifier = Modifier.padding(bottom = 4.dp)
 )
 Box(
 modifier = Modifier
-.background(Color(0xFF050C17), RoundedCornerShape(12.dp))
+.background(displayBackgroundColor, RoundedCornerShape(12.dp))
 .border(borderWidth, borderColor, RoundedCornerShape(12.dp))
 .padding(horizontal = 26.dp, vertical = 8.dp),
 contentAlignment = Alignment.Center
@@ -819,7 +967,7 @@ color = Color.White
 }
 }
 @Composable
-fun InningsDisplay(innings: Int) {
+fun InningsDisplay(innings: Int, maxInnings: Int) {
 Column(horizontalAlignment = Alignment.CenterHorizontally) {
 Text(
 text = "Náběhy",
@@ -839,7 +987,7 @@ text = innings.toString().padStart(2, '0'),
 fontSize = 34.sp,
 fontFamily = FontFamily.Monospace,
 fontWeight = FontWeight.Bold,
-color = Color(0xFFFFCA28)
+color = if (innings >= maxInnings) Color(0xFFFF8A80) else Color(0xFFFFCA28)
 )
 }
 }
