@@ -60,13 +60,16 @@ fun KulecnikApp() {
     var isMinusMode by remember { mutableStateOf(false) }
 
     var elapsedHalfSeconds by remember { mutableLongStateOf(0L) }
+    var isGameOver by remember { mutableStateOf(false) }
+
     var hourlyRate by remember { mutableIntStateOf(prefs.getInt("hourly_rate", 100)) }
     var tempRate by remember { mutableIntStateOf(hourlyRate) }
     var rateConfigStep by remember { mutableStateOf(RateConfigStep.NONE) }
     var passwordInput by remember { mutableStateOf(listOf<Int>()) }
 
-    LaunchedEffect(Unit) {
-        while (true) {
+    // Časovač běží po 0,5 s, dokud hra neskončí
+    LaunchedEffect(isGameOver) {
+        while (!isGameOver) {
             delay(500L)
             elapsedHalfSeconds += 1L
         }
@@ -79,7 +82,20 @@ fun KulecnikApp() {
     val hours = elapsedSeconds / 3600
     val minutes = (elapsedSeconds % 3600) / 60
     val formattedTime = "${hours.toString().padStart(2, '0')}$separator${minutes.toString().padStart(2, '0')}"
+    val finalFormattedTime = "${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}"
     val currentPrice = ((elapsedSeconds / 3600.0) * hourlyRate).roundToInt()
+
+    fun resetGame() {
+        score1 = 0
+        score2 = 0
+        innings = 1
+        activePlayer = 1
+        elapsedHalfSeconds = 0L
+        isMinusMode = false
+        rateConfigStep = RateConfigStep.NONE
+        passwordInput = emptyList()
+        isGameOver = false
+    }
 
     fun handleNumberButtonClick(value: Int) {
         when (rateConfigStep) {
@@ -128,6 +144,7 @@ fun KulecnikApp() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
+        // Horní 2 řádky zůstávají vždy viditelné
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = "Kulečník",
@@ -136,147 +153,153 @@ fun KulecnikApp() {
                 color = Color.White
             )
             Text(
-                text = "Design by Dan Opat",
+                text = "created by Dan Opat",
                 fontSize = 12.sp,
                 color = Color(0xFF90CAF9)
             )
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            PlayerDisplay(
-                label = "Hráč 1",
-                score = score1,
-                isActive = activePlayer == 1
+        if (isGameOver) {
+            // Obrazovka po stisku tlačítka Konec hry
+            GameOverSummary(
+                score1 = score1,
+                score2 = score2,
+                innings = innings,
+                totalTime = finalFormattedTime,
+                finalPrice = currentPrice,
+                onNewGame = { resetGame() }
             )
-
-            InningsDisplay(innings = innings)
-
-            PlayerDisplay(
-                label = "Hráč 2",
-                score = score2,
-                isActive = activePlayer == 2
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            RoundControlButton(
-                text = "Hráč",
-                containerColor = Color(0xFF1565C0),
-                fontSize = 16
+            Spacer(modifier = Modifier.height(4.dp))
+        } else {
+            // Běžná herní obrazovka
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                if (rateConfigStep == RateConfigStep.NONE) {
-                    if (activePlayer == 1) {
-                        activePlayer = 2
-                    } else {
-                        activePlayer = 1
-                        if (innings < 99) {
-                            innings += 1
+                PlayerDisplay(
+                    label = "Hráč 1",
+                    score = score1,
+                    isActive = activePlayer == 1
+                )
+
+                InningsDisplay(innings = innings)
+
+                PlayerDisplay(
+                    label = "Hráč 2",
+                    score = score2,
+                    isActive = activePlayer == 2
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RoundControlButton(
+                    text = "Hráč",
+                    containerColor = Color(0xFF1565C0),
+                    fontSize = 16
+                ) {
+                    if (rateConfigStep == RateConfigStep.NONE) {
+                        if (activePlayer == 1) {
+                            activePlayer = 2
+                        } else {
+                            activePlayer = 1
+                            if (innings < 99) {
+                                innings += 1
+                            }
                         }
                     }
                 }
-            }
 
-            val values = listOf(1, 2, 10, 20)
-            values.forEach { value ->
-                val showMinus = isMinusMode && rateConfigStep != RateConfigStep.PASSWORD
-                val label = if (showMinus) "-$value" else "$value"
-                RoundControlButton(
-                    text = label,
-                    containerColor = when {
-                        rateConfigStep == RateConfigStep.PASSWORD -> Color(0xFF6A1B9A)
-                        showMinus -> Color(0xFFD32F2F)
-                        else -> Color(0xFF2E7D32)
-                    },
-                    fontSize = 20
-                ) {
-                    handleNumberButtonClick(value)
-                }
-            }
-
-            RoundControlButton(
-                text = "−",
-                containerColor = if (isMinusMode) Color(0xFFFFA000) else Color(0xFF37474F),
-                fontSize = 26
-            ) {
-                if (rateConfigStep != RateConfigStep.PASSWORD) {
-                    isMinusMode = !isMinusMode
-                }
-            }
-
-            RoundControlButton(
-                text = "000",
-                containerColor = Color(0xFF1C1C1C),
-                fontSize = 18
-            ) {
-                score1 = 0
-                score2 = 0
-                innings = 1
-                activePlayer = 1
-                elapsedHalfSeconds = 0L
-                isMinusMode = false
-                rateConfigStep = RateConfigStep.NONE
-                passwordInput = emptyList()
-            }
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SmallBottomDisplay(
-                label = "Čas",
-                value = formattedTime,
-                valueColor = Color(0xFF4FC3F7)
-            )
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (rateConfigStep == RateConfigStep.EDIT_RATE) {
-                    RateStepButton(
-                        text = "−",
-                        containerColor = Color(0xFFD32F2F)
+                val values = listOf(1, 2, 10, 20)
+                values.forEach { value ->
+                    val showMinus = isMinusMode && rateConfigStep != RateConfigStep.PASSWORD
+                    val label = if (showMinus) "-$value" else "$value"
+                    RoundControlButton(
+                        text = label,
+                        containerColor = when {
+                            rateConfigStep == RateConfigStep.PASSWORD -> Color(0xFF6A1B9A)
+                            showMinus -> Color(0xFFD32F2F)
+                            else -> Color(0xFF2E7D32)
+                        },
+                        fontSize = 20
                     ) {
-                        tempRate = (tempRate - 1).coerceIn(0, 9999)
+                        handleNumberButtonClick(value)
                     }
                 }
 
-                val rateButtonText = when (rateConfigStep) {
-                    RateConfigStep.NONE -> "Sazba: $hourlyRate Kč/h"
-                    RateConfigStep.PASSWORD -> "Heslo (${passwordInput.size}/4)"
-                    RateConfigStep.EDIT_RATE -> "Uložit: $tempRate Kč/h"
-                }
-                val rateButtonColor = when (rateConfigStep) {
-                    RateConfigStep.NONE -> Color(0xFF1E3A5F)
-                    RateConfigStep.PASSWORD -> Color(0xFF6A1B9A)
-                    RateConfigStep.EDIT_RATE -> Color(0xFFE65100)
+                RoundControlButton(
+                    text = "−",
+                    containerColor = if (isMinusMode) Color(0xFFFFA000) else Color(0xFF37474F),
+                    fontSize = 26
+                ) {
+                    if (rateConfigStep != RateConfigStep.PASSWORD) {
+                        isMinusMode = !isMinusMode
+                    }
                 }
 
-                Button(
-                    onClick = {
-                        when (rateConfigStep) {
-                            RateConfigStep.NONE -> {
-                                passwordInput = emptyList()
-                                isMinusMode = false
-                                rateConfigStep = RateConfigStep.PASSWORD
-                            }
-                            RateConfigStep.PASSWORD -> {
-                                passwordInput = emptyList()
-                                rateConfigStep = RateConfigStep.NONE
-                            }
-                            RateConfigStep.EDIT_RATE -> {
+                RoundControlButton(
+                    text = "000",
+                    containerColor = Color(0xFF1C1C1C),
+                    fontSize = 18
+                ) {
+                    resetGame()
+                }
+            }
+
+            // Spodní lišta: Čas | Sazba | Konec hry | Cena
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SmallBottomDisplay(
+                    label = "Čas",
+                    value = formattedTime,
+                    valueColor = Color(0xFF4FC3F7)
+                )
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (rateConfigStep == RateConfigStep.EDIT_RATE) {
+                        RateStepButton(
+                            text = "−",
+                            containerColor = Color(0xFFD32F2F)
+                        ) {
+                            tempRate = (tempRate - 1).coerceIn(0, 9999)
+                        }
+                    }
+
+val rateButtonText = when (rateConfigStep) {
+RateConfigStep.NONE -> "Sazba: $hourlyRate Kč/h"
+RateConfigStep.PASSWORD -> "Heslo (${passwordInput.size}/4)"
+RateConfigStep.EDIT_RATE -> "Uložit: $tempRate Kč/h"
+}
+val rateButtonColor = when (rateConfigStep) {
+RateConfigStep.NONE -> Color(0xFF1E3A5F)
+RateConfigStep.PASSWORD -> Color(0xFF6A1B9A)
+RateConfigStep.EDIT_RATE -> Color(0xFFE65100)
+}
+Button(
+onClick = {
+when (rateConfigStep) {
+RateConfigStep.NONE -> {
+passwordInput = emptyList()
+isMinusMode = false
+rateConfigStep = RateConfigStep.PASSWORD
+}
+RateConfigStep.PASSWORD -> {
+passwordInput = emptyList()
+rateConfigStep = RateConfigStep.NONE
+}
+RateConfigStep.EDIT_RATE -> {
 hourlyRate = tempRate
 prefs.edit().putInt("hourly_rate", hourlyRate).apply()
 isMinusMode = false
@@ -287,11 +310,11 @@ rateConfigStep = RateConfigStep.NONE
 shape = RoundedCornerShape(10.dp),
 colors = ButtonDefaults.buttonColors(containerColor = rateButtonColor),
 border = BorderStroke(1.5.dp, Color(0xFF64B5F6)),
-contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
 ) {
 Text(
 text = rateButtonText,
-fontSize = 15.sp,
+fontSize = 14.sp,
 fontWeight = FontWeight.Bold,
 color = Color.White
 )
@@ -305,10 +328,121 @@ tempRate = (tempRate + 1).coerceIn(0, 9999)
 }
 }
 }
+// Tlačítko Konec hry mezi Sazbou a Cenou
+Button(
+onClick = {
+rateConfigStep = RateConfigStep.NONE
+passwordInput = emptyList()
+isMinusMode = false
+isGameOver = true
+},
+shape = RoundedCornerShape(10.dp),
+colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB71C1C)),
+border = BorderStroke(1.5.dp, Color(0xFFFF8A80)),
+contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+) {
+Text(
+text = "Konec hry",
+fontSize = 14.sp,
+fontWeight = FontWeight.Bold,
+color = Color.White
+)
+}
 SmallBottomDisplay(
 label = "Cena",
 value = "$currentPrice Kč",
 valueColor = Color(0xFF81C784)
+)
+}
+}
+}
+}
+@Composable
+fun GameOverSummary(
+score1: Int,
+score2: Int,
+innings: Int,
+totalTime: String,
+finalPrice: Int,
+onNewGame: () -> Unit
+) {
+val winnerTitle: String
+val winnerScore: Int
+val loserScore: Int
+when {
+score1 > score2 -> {
+winnerTitle = "Vítěz: Hráč 1"
+winnerScore = score1
+loserScore = score2
+}
+score2 > score1 -> {
+winnerTitle = "Vítěz: Hráč 2"
+winnerScore = score2
+loserScore = score1
+}
+else -> {
+winnerTitle = "Remíza"
+winnerScore = score1
+loserScore = score2
+}
+}
+Column(
+modifier = Modifier
+.background(Color(0xFF050C17), RoundedCornerShape(14.dp))
+.border(2.dp, Color(0xFFFFD54F), RoundedCornerShape(14.dp))
+.padding(horizontal = 32.dp, vertical = 14.dp),
+horizontalAlignment = Alignment.CenterHorizontally,
+verticalArrangement = Arrangement.spacedBy(8.dp)
+) {
+Text(
+text = winnerTitle,
+fontSize = 26.sp,
+fontWeight = FontWeight.Bold,
+color = Color(0xFFFFD54F)
+)
+Text(
+text = "Skóre: $winnerScore : $loserScore",
+fontSize = 22.sp,
+fontFamily = FontFamily.Monospace,
+fontWeight = FontWeight.Bold,
+color = Color(0xFF00E676)
+)
+Row(
+horizontalArrangement = Arrangement.spacedBy(24.dp),
+verticalAlignment = Alignment.CenterVertically,
+modifier = Modifier.padding(vertical = 2.dp)
+) {
+Text(
+text = "Náběhy: $innings",
+fontSize = 17.sp,
+color = Color(0xFFFFCA28),
+fontWeight = FontWeight.SemiBold
+)
+Text(
+text = "Čas hry: $totalTime",
+fontSize = 17.sp,
+color = Color(0xFF4FC3F7),
+fontWeight = FontWeight.SemiBold
+)
+Text(
+text = "Cena: $finalPrice Kč",
+fontSize = 17.sp,
+color = Color(0xFF81C784),
+fontWeight = FontWeight.SemiBold
+)
+}
+Button(
+onClick = onNewGame,
+shape = RoundedCornerShape(10.dp),
+colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+border = BorderStroke(2.dp, Color.White.copy(alpha = 0.8f)),
+contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp)
+) {
+Text(
+text = "Nová hra",
+fontSize = 18.sp,
+fontWeight = FontWeight.Bold,
+color = Color.White
 )
 }
 }
@@ -325,11 +459,11 @@ shape = RoundedCornerShape(10.dp),
 colors = ButtonDefaults.buttonColors(containerColor = containerColor),
 border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.7f)),
 contentPadding = PaddingValues(0.dp),
-modifier = Modifier.size(38.dp)
+modifier = Modifier.size(36.dp)
 ) {
 Text(
 text = text,
-fontSize = 20.sp,
+fontSize = 19.sp,
 fontWeight = FontWeight.Bold,
 color = Color.White
 )
@@ -397,16 +531,16 @@ verticalAlignment = Alignment.CenterVertically,
 modifier = Modifier
 .background(Color(0xFF050C17), RoundedCornerShape(8.dp))
 .border(1.5.dp, Color(0xFF284B70), RoundedCornerShape(8.dp))
-.padding(horizontal = 12.dp, vertical = 4.dp)
+.padding(horizontal = 10.dp, vertical = 4.dp)
 ) {
 Text(
 text = "$label: ",
-fontSize = 14.sp,
+fontSize = 13.sp,
 color = Color(0xFF90CAF9)
 )
 Text(
 text = value,
-fontSize = 18.sp,
+fontSize = 17.sp,
 fontFamily = FontFamily.Monospace,
 fontWeight = FontWeight.Bold,
 color = valueColor
