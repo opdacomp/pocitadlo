@@ -31,6 +31,7 @@ enum class SettingsScreen {
     NONE,
     RATE_SETTINGS,
     MAX_INNINGS_SETTINGS,
+    MAX_SCORE_SETTINGS,
     CHANGE_PASSWORD
 }
 
@@ -68,9 +69,10 @@ fun KulecnikApp() {
     var elapsedHalfSeconds by remember { mutableLongStateOf(0L) }
     var isGameOver by remember { mutableStateOf(false) }
 
-    // Nastavení, sazba, maximum náběhů a heslo (výchozí heslo: 1234)
+    // Nastavení, sazba, limity a heslo (výchozí heslo: 1234)
     var hourlyRate by remember { mutableIntStateOf(prefs.getInt("hourly_rate", 100)) }
     var maxInnings by remember { mutableIntStateOf(prefs.getInt("max_innings", 99)) }
+    var maxScore by remember { mutableIntStateOf(prefs.getInt("max_score", 999)) }
     var savedPassword by remember { mutableStateOf(prefs.getString("app_password", "1234") ?: "1234") }
     var showSettingsMenu by remember { mutableStateOf(false) }
     var currentSettingsScreen by remember { mutableStateOf(SettingsScreen.NONE) }
@@ -91,7 +93,11 @@ fun KulecnikApp() {
     val formattedTime = "${hours.toString().padStart(2, '0')}$separator${minutes.toString().padStart(2, '0')}"
     val finalFormattedTime = "${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}"
     val currentPrice = ((elapsedSeconds / 3600.0) * hourlyRate).roundToInt()
+
+    // Podmínky dosažení limitů
     val isMaxInningsReached = innings >= maxInnings
+    val isMaxScoreReached = score1 >= maxScore || score2 >= maxScore
+    val isAnyLimitReached = isMaxInningsReached || isMaxScoreReached
 
     fun resetGame() {
         score1 = 0
@@ -106,9 +112,9 @@ fun KulecnikApp() {
     fun addPoints(value: Int) {
         val delta = if (isMinusMode) -value else value
         if (activePlayer == 1) {
-            score1 = (score1 + delta).coerceIn(0, 999)
+            score1 = (score1 + delta).coerceIn(0, maxScore)
         } else {
-            score2 = (score2 + delta).coerceIn(0, 999)
+            score2 = (score2 + delta).coerceIn(0, maxScore)
         }
         if (isMinusMode) {
             isMinusMode = false
@@ -186,6 +192,19 @@ fun KulecnikApp() {
                         DropdownMenuItem(
                             text = {
                                 Text(
+                                    text = "Maximální skóre",
+                                    color = Color.White,
+                                    fontSize = 16.sp
+                                )
+                            },
+                            onClick = {
+                                showSettingsMenu = false
+                                currentSettingsScreen = SettingsScreen.MAX_SCORE_SETTINGS
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
                                     text = "Změna hesla",
                                     color = Color.White,
                                     fontSize = 16.sp
@@ -229,29 +248,41 @@ fun KulecnikApp() {
                             currentSettingsScreen = SettingsScreen.NONE
                         }
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
-                }
-
-                currentSettingsScreen == SettingsScreen.CHANGE_PASSWORD -> {
-                    ChangePasswordScreen(
-                        savedPassword = savedPassword,
-                        onSaveNewPassword = { newPass ->
-                            savedPassword = newPass
-                            prefs.edit().putString("app_password", newPass).apply()
-                            currentSettingsScreen = SettingsScreen.NONE
-                        },
-                        onCancel = {
-                            currentSettingsScreen = SettingsScreen.NONE
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                }
-
-                isGameOver -> {
-                    GameOverSummary(
-                        score1 = score1,
-                        score2 = score2,
-                    innings = innings,
+                Spacer(modifier = Modifier.height(2.dp))
+}
+currentSettingsScreen == SettingsScreen.MAX_SCORE_SETTINGS -> {
+MaxScoreSettingsScreen(
+initialMaxScore = maxScore,
+onSave = { newMaxScore ->
+maxScore = newMaxScore
+prefs.edit().putInt("max_score", newMaxScore).apply()
+currentSettingsScreen = SettingsScreen.NONE
+},
+onCancel = {
+currentSettingsScreen = SettingsScreen.NONE
+}
+)
+Spacer(modifier = Modifier.height(2.dp))
+}
+currentSettingsScreen == SettingsScreen.CHANGE_PASSWORD -> {
+ChangePasswordScreen(
+savedPassword = savedPassword,
+onSaveNewPassword = { newPass ->
+savedPassword = newPass
+prefs.edit().putString("app_password", newPass).apply()
+currentSettingsScreen = SettingsScreen.NONE
+},
+onCancel = {
+currentSettingsScreen = SettingsScreen.NONE
+}
+)
+Spacer(modifier = Modifier.height(2.dp))
+}
+isGameOver -> {
+GameOverSummary(
+score1 = score1,
+score2 = score2,
+innings = innings,
 totalTime = finalFormattedTime,
 finalPrice = currentPrice,
 onNewGame = { resetGame() }
@@ -269,14 +300,14 @@ PlayerDisplay(
 label = "Hráč 1",
 score = score1,
 isActive = activePlayer == 1,
-isMaxInningsReached = isMaxInningsReached
+isLimitReached = isAnyLimitReached
 )
 InningsDisplay(innings = innings, maxInnings = maxInnings)
 PlayerDisplay(
 label = "Hráč 2",
 score = score2,
 isActive = activePlayer == 2,
-isMaxInningsReached = isMaxInningsReached
+isLimitReached = isAnyLimitReached
 )
 }
 // Ovládací kulatá tlačítka
@@ -285,18 +316,17 @@ modifier = Modifier.fillMaxWidth(),
 horizontalArrangement = Arrangement.SpaceEvenly,
 verticalAlignment = Alignment.CenterVertically
 ) {
+val isSwitchBlocked = activePlayer == 2 && isAnyLimitReached
 RoundControlButton(
 text = "Hráč",
-containerColor = Color(0xFF1565C0),
+containerColor = if (isSwitchBlocked) Color(0xFF455A64) else Color(0xFF1565C0),
 fontSize = 16
 ) {
 if (activePlayer == 1) {
 activePlayer = 2
-} else {
+} else if (!isAnyLimitReached) {
 activePlayer = 1
-if (innings < maxInnings) {
 innings += 1
-}
 }
 }
 val values = listOf(1, 2, 10, 20)
@@ -627,6 +657,109 @@ saveMax()
 }
 }
 @Composable
+fun MaxScoreSettingsScreen(
+initialMaxScore: Int,
+onSave: (Int) -> Unit,
+onCancel: () -> Unit
+) {
+var maxScoreInput by remember { mutableStateOf(initialMaxScore.toString()) }
+var errorMessage by remember { mutableStateOf<String?>(null) }
+fun saveMaxScore() {
+val parsed = maxScoreInput.toIntOrNull()
+if (parsed != null && parsed in 1..999) {
+onSave(parsed)
+} else {
+errorMessage = "Zadejte hodnotu 1 až 999!"
+}
+}
+Row(
+modifier = Modifier
+.fillMaxWidth()
+.background(Color(0xFF050C17), RoundedCornerShape(14.dp))
+.border(2.dp, Color(0xFF64B5F6), RoundedCornerShape(14.dp))
+.padding(horizontal = 20.dp, vertical = 10.dp),
+horizontalArrangement = Arrangement.SpaceEvenly,
+verticalAlignment = Alignment.CenterVertically
+) {
+Column(
+horizontalAlignment = Alignment.CenterHorizontally,
+verticalArrangement = Arrangement.spacedBy(8.dp),
+modifier = Modifier.weight(1f)
+) {
+Text(
+text = "Maximální skóre",
+fontSize = 20.sp,
+fontWeight = FontWeight.Bold,
+color = Color.White
+)
+Text(
+text = "Rozsah 1 – 999:",
+fontSize = 14.sp,
+color = Color(0xFF90CAF9)
+)
+Box(
+modifier = Modifier
+.width(180.dp)
+.background(Color(0xFF0F253E), RoundedCornerShape(8.dp))
+.border(2.dp, Color(0xFF00E676), RoundedCornerShape(8.dp))
+.padding(vertical = 8.dp),
+contentAlignment = Alignment.Center
+) {
+Text(
+text = if (maxScoreInput.isEmpty()) "---" else maxScoreInput.padStart(3, '0'),
+fontSize = 26.sp,
+fontFamily = FontFamily.Monospace,
+fontWeight = FontWeight.Bold,
+color = Color(0xFF00E676)
+)
+}
+if (errorMessage != null) {
+Text(
+text = errorMessage!!,
+fontSize = 13.sp,
+color = Color(0xFFFF8A80)
+)
+}
+Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+Button(
+onClick = { saveMaxScore() },
+colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+shape = RoundedCornerShape(8.dp)
+) {
+Text("Uložit", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+}
+OutlinedButton(
+onClick = onCancel,
+border = BorderStroke(1.dp, Color(0xFF90CAF9)),
+shape = RoundedCornerShape(8.dp)
+) {
+Text("Zpět", fontSize = 15.sp, color = Color(0xFF90CAF9))
+}
+}
+}
+NumericKeypad(
+enabled = true,
+onDigit = { digit ->
+errorMessage = null
+if (maxScoreInput.length < 3) {
+maxScoreInput = if (maxScoreInput == "0") digit else maxScoreInput + digit
+} else {
+maxScoreInput = digit
+}
+},
+onBackspace = {
+errorMessage = null
+if (maxScoreInput.isNotEmpty()) {
+maxScoreInput = maxScoreInput.dropLast(1)
+}
+},
+onEnter = {
+saveMaxScore()
+}
+)
+}
+}
+@Composable
 fun ChangePasswordScreen(
 savedPassword: String,
 onSaveNewPassword: (String) -> Unit,
@@ -936,11 +1069,11 @@ fun PlayerDisplay(
 label: String,
 score: Int,
 isActive: Boolean,
-isMaxInningsReached: Boolean
+isLimitReached: Boolean
 ) {
 val borderColor = if (isActive) Color(0xFFFFD54F) else Color(0xFF1E4976)
 val borderWidth = if (isActive) 3.dp else 2.dp
-val displayBackgroundColor = if (isMaxInningsReached) Color(0xFFB71C1C) else Color(0xFF050C17)
+val displayBackgroundColor = if (isLimitReached) Color(0xFFB71C1C) else Color(0xFF050C17)
 Column(horizontalAlignment = Alignment.CenterHorizontally) {
 Text(
 text = label,
