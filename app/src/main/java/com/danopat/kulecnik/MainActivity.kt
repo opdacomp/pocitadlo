@@ -137,13 +137,13 @@ fun KulecnikApp() {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = "Kulečník",
-                        fontSize = 24.sp,
+                        fontSize = 28.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
                     Text(
                         text = "Design by Dan Opat",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = Color(0xFF90CAF9)
                     )
                 }
