@@ -142,7 +142,7 @@ fun KulecnikApp() {
                         color = Color.White
                     )
                     Text(
-                        text = "created by Dan Opat",
+                        text = "Design by Dan Opat",
                         fontSize = 11.sp,
                         color = Color(0xFF90CAF9)
                     )
