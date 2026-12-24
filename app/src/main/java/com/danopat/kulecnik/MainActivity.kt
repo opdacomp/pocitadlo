@@ -342,7 +342,7 @@ addPoints(value)
 }
 RoundControlButton(
 text = "−",
-containerColor = if (isMinusMode) Color(0xFFFFA000) else Color(0xFF37474F),
+containerColor = if (isMinusMode) Color(0xFFFFA000) else Color(0xFF6A1B9A),
 fontSize = 26
 ) {
 isMinusMode = !isMinusMode
