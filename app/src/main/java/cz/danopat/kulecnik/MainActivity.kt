@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
                     var showSplash by remember { mutableStateOf(true) }
 
                     LaunchedEffect(Unit) {
-                        delay(2000L) // Doba zobrazení v ms (2000 = 2 sekundy)
+                        delay(3000L) // Doba zobrazení v ms (2000 = 2 sekundy)
                         showSplash = false
                     }
 
@@ -379,7 +379,7 @@ fun KulecnikApp() {
 
                         RoundControlButton(
                             text = "−",
-                            containerColor = if (isMinusMode) Color(0xFFFFA000) else Color(0xFF37474F),
+                            containerColor = if (isMinusMode) Color(0xFFFFA000) else Color(0xFF6A1B9A),
                             fontSize = 26
                         ) {
                             isMinusMode = !isMinusMode
