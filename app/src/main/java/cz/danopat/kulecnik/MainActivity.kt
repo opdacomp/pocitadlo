@@ -75,7 +75,7 @@ fun SplashScreen() {
         painter = painterResource(id = R.drawable.splash_logo),
         contentDescription = "Úvodní logo",
         modifier = Modifier.fillMaxSize(),
-        contentScale = ContentScale.Crop
+        contentScale = ContentScale.Fit
     )
 }
 
