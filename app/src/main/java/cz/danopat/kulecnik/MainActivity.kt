@@ -1169,13 +1169,14 @@ fun InningsDisplay(innings: Int, maxInnings: Int) {
         )
         Box(
             modifier = Modifier
+                .width(50.dp)
                 .background(Color(0xFF050C17), RoundedCornerShape(8.dp))
                 .border(2.dp, Color(0xFF375A7F), RoundedCornerShape(8.dp))
                 .padding(horizontal = 14.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = innings.toString().padStart(2, '0'),
+                text = innings.toString(),
                 fontSize = 34.sp,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
