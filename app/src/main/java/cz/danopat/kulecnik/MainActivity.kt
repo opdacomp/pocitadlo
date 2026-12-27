@@ -287,7 +287,7 @@ fun KulecnikApp() {
                         DropdownMenuItem(
                             text = {
                                 Text(
-                                    text = "Změna hesla (výchozí: 1234)",
+                                    text = "Změna hesla",
                                     color = Color.White,
                                     fontSize = 16.sp
                                 )
@@ -923,7 +923,7 @@ fun ChangePasswordScreen(
             modifier = Modifier.weight(1f)
         ) {
             Text(
-                text = "Změna hesla",
+                text = "Změna hesla (výchozí: 1234)",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
