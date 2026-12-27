@@ -287,7 +287,7 @@ fun KulecnikApp() {
                         DropdownMenuItem(
                             text = {
                                 Text(
-                                    text = "Změna hesla",
+                                    text = "Změna hesla (výchozí: 1234)",
                                     color = Color.White,
                                     fontSize = 16.sp
                                 )
