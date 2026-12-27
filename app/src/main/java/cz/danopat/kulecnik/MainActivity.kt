@@ -1169,7 +1169,7 @@ fun InningsDisplay(innings: Int, maxInnings: Int) {
         )
         Box(
             modifier = Modifier
-                .width(50.dp)
+                .width(80.dp)
                 .background(Color(0xFF050C17), RoundedCornerShape(8.dp))
                 .border(2.dp, Color(0xFF375A7F), RoundedCornerShape(8.dp))
                 .padding(horizontal = 14.dp, vertical = 6.dp),
