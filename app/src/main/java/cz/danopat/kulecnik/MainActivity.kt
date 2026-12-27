@@ -1208,13 +1208,14 @@ fun PlayerDisplay(
         )
         Box(
             modifier = Modifier
+                .width(185.dp)
                 .background(displayBackgroundColor, RoundedCornerShape(12.dp))
                 .border(borderWidth, borderColor, RoundedCornerShape(12.dp))
                 .padding(horizontal = 26.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = score.toString().padStart(3, '0'),
+                text = score.toString(),
                 fontSize = 72.sp,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
@@ -1235,13 +1236,14 @@ fun InningsDisplay(innings: Int, maxInnings: Int) {
         )
         Box(
             modifier = Modifier
+                .width(80.dp)
                 .background(Color(0xFF050C17), RoundedCornerShape(8.dp))
                 .border(2.dp, Color(0xFF375A7F), RoundedCornerShape(8.dp))
                 .padding(horizontal = 14.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = innings.toString().padStart(2, '0'),
+                text = innings.toString(),
                 fontSize = 34.sp,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
