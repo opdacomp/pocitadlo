@@ -1,5 +1,6 @@
 package com.danopat.kulecnik
 
+import android.app.Activity
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.os.Bundle
@@ -101,6 +102,7 @@ fun KulecnikApp() {
     var maxScore by remember { mutableIntStateOf(prefs.getInt("max_score", 999)) }
     var savedPassword by remember { mutableStateOf(prefs.getString("app_password", "1234") ?: "1234") }
     var showSettingsMenu by remember { mutableStateOf(false) }
+    var showExitDialog by remember { mutableStateOf(false) }
     var currentSettingsScreen by remember { mutableStateOf(SettingsScreen.NONE) }
 
     LaunchedEffect(isGameOver) {
@@ -145,6 +147,56 @@ fun KulecnikApp() {
         if (isMinusMode) {
             isMinusMode = false
         }
+    }
+
+    if (showExitDialog) {
+        AlertDialog(
+            onDismissRequest = { showExitDialog = false },
+            containerColor = Color(0xFF132F4C),
+            title = {
+                Text(
+                    text = "Ukončit aplikaci",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp
+                )
+            },
+            text = {
+                Text(
+                    text = "Opravdu chcete ukončit aplikaci Kulečník?",
+                    color = Color(0xFF90CAF9),
+                    fontSize = 16.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showExitDialog = false
+                        (context as? Activity)?.finishAffinity()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = "Ano, ukončit",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { showExitDialog = false },
+                    border = BorderStroke(1.dp, Color(0xFF90CAF9)),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = "Zrušit",
+                        color = Color(0xFF90CAF9)
+                    )
+                }
+            }
+        )
     }
 
     Box(
@@ -243,6 +295,21 @@ fun KulecnikApp() {
                             onClick = {
                                 showSettingsMenu = false
                                 currentSettingsScreen = SettingsScreen.CHANGE_PASSWORD
+                            }
+                        )
+                        HorizontalDivider(color = Color(0xFF375A7F))
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = "Ukončit aplikaci",
+                                    color = Color(0xFFFF8A80),
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            },
+                            onClick = {
+                                showSettingsMenu = false
+                                showExitDialog = true
                             }
                         )
                     }
@@ -1141,14 +1208,13 @@ fun PlayerDisplay(
         )
         Box(
             modifier = Modifier
-                .width(185.dp)
                 .background(displayBackgroundColor, RoundedCornerShape(12.dp))
                 .border(borderWidth, borderColor, RoundedCornerShape(12.dp))
                 .padding(horizontal = 26.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = score.toString(),
+                text = score.toString().padStart(3, '0'),
                 fontSize = 72.sp,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
@@ -1169,14 +1235,13 @@ fun InningsDisplay(innings: Int, maxInnings: Int) {
         )
         Box(
             modifier = Modifier
-                .width(80.dp)
                 .background(Color(0xFF050C17), RoundedCornerShape(8.dp))
                 .border(2.dp, Color(0xFF375A7F), RoundedCornerShape(8.dp))
                 .padding(horizontal = 14.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = innings.toString(),
+                text = innings.toString().padStart(2, '0'),
                 fontSize = 34.sp,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
