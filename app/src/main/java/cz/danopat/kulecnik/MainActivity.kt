@@ -1141,7 +1141,7 @@ fun PlayerDisplay(
         )
         Box(
             modifier = Modifier
-            vv  .width(185.dp)
+                .width(185.dp)
                 .background(displayBackgroundColor, RoundedCornerShape(12.dp))
                 .border(borderWidth, borderColor, RoundedCornerShape(12.dp))
                 .padding(horizontal = 26.dp, vertical = 8.dp),
