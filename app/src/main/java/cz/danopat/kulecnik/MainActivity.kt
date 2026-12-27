@@ -103,6 +103,8 @@ fun KulecnikApp() {
     var savedPassword by remember { mutableStateOf(prefs.getString("app_password", "1234") ?: "1234") }
     var showSettingsMenu by remember { mutableStateOf(false) }
     var showExitDialog by remember { mutableStateOf(false) }
+    var showResetDialog by remember { mutableStateOf(false) }
+    var showGameOverDialog by remember { mutableStateOf(false) }
     var currentSettingsScreen by remember { mutableStateOf(SettingsScreen.NONE) }
 
     LaunchedEffect(isGameOver) {
@@ -149,6 +151,7 @@ fun KulecnikApp() {
         }
     }
 
+    // Dialog pro ukončení aplikace
     if (showExitDialog) {
         AlertDialog(
             onDismissRequest = { showExitDialog = false },
@@ -187,6 +190,109 @@ fun KulecnikApp() {
             dismissButton = {
                 OutlinedButton(
                     onClick = { showExitDialog = false },
+                    border = BorderStroke(1.dp, Color(0xFF90CAF9)),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = "Zrušit",
+                        color = Color(0xFF90CAF9)
+                    )
+                }
+            }
+        )
+    }
+
+    // Dialog pro nulování hry (000)
+    if (showResetDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            containerColor = Color(0xFF132F4C),
+            title = {
+                Text(
+                    text = "Vynulovat hru",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp
+                )
+            },
+            text = {
+                Text(
+                    text = "Opravdu chcete vynulovat skóre, náběhy a čas?",
+                    color = Color(0xFF90CAF9),
+                    fontSize = 16.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showResetDialog = false
+                        resetGame()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = "Ano, vynulovat",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { showResetDialog = false },
+                    border = BorderStroke(1.dp, Color(0xFF90CAF9)),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = "Zrušit",
+                        color = Color(0xFF90CAF9)
+                    )
+                }
+            }
+        )
+    }
+
+    // Dialog pro konec hry
+    if (showGameOverDialog) {
+        AlertDialog(
+            onDismissRequest = { showGameOverDialog = false },
+            containerColor = Color(0xFF132F4C),
+            title = {
+                Text(
+                    text = "Ukončit hru",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp
+                )
+            },
+            text = {
+                Text(
+                    text = "Opravdu chcete ukončit aktuální hru a zobrazit vyúčtování?",
+                    color = Color(0xFF90CAF9),
+                    fontSize = 16.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showGameOverDialog = false
+                        isMinusMode = false
+                        isGameOver = true
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = "Ano, ukončit hru",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { showGameOverDialog = false },
                     border = BorderStroke(1.dp, Color(0xFF90CAF9)),
                     shape = RoundedCornerShape(8.dp)
                 ) {
@@ -457,7 +563,7 @@ fun KulecnikApp() {
                             containerColor = Color(0xFF1C1C1C),
                             fontSize = 18
                         ) {
-                            resetGame()
+                            showResetDialog = true
                         }
                     }
 
@@ -481,8 +587,7 @@ fun KulecnikApp() {
                         )
                         Button(
                             onClick = {
-                                isMinusMode = false
-                                isGameOver = true
+                                showGameOverDialog = true
                             },
                             shape = RoundedCornerShape(10.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0)),
